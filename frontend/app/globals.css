@@ -1,0 +1,322 @@
+:root {
+  --paper: #f6f1e8;
+  --ink: #14211f;
+  --muted: #68736d;
+  --line: #d9d0c0;
+  --panel: #fffaf0;
+  --teal: #0f766e;
+  --amber: #d97706;
+  --coral: #c24132;
+  --shadow: 0 24px 80px rgba(20, 33, 31, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    linear-gradient(90deg, rgba(20, 33, 31, 0.035) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(20, 33, 31, 0.035) 1px, transparent 1px),
+    var(--paper);
+  background-size: 34px 34px;
+  color: var(--ink);
+  font-family: "Avenir Next", "IBM Plex Sans", "Helvetica Neue", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.workspace {
+  min-height: 100vh;
+  padding: 28px;
+}
+
+.masthead {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 auto 22px;
+  max-width: 1180px;
+}
+
+.eyebrow {
+  color: var(--teal);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  font-family: "DIN Alternate", "Avenir Next Condensed", "Trebuchet MS", sans-serif;
+  font-size: clamp(2.4rem, 5vw, 5.7rem);
+  letter-spacing: 0;
+  line-height: 0.92;
+  margin-bottom: 0;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2.6rem);
+  line-height: 1.04;
+  margin-bottom: 0;
+}
+
+h3 {
+  font-size: 1.05rem;
+  margin-bottom: 18px;
+}
+
+.pulseBlock {
+  align-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  display: grid;
+  height: 96px;
+  justify-items: center;
+  padding: 12px;
+  width: 120px;
+}
+
+.pulseBlock span {
+  font-family: "DIN Alternate", "Avenir Next Condensed", sans-serif;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.pulseBlock small {
+  color: #e5b75f;
+  font-weight: 700;
+}
+
+.shell {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(250px, 320px) 1fr;
+  margin: 0 auto;
+  max-width: 1180px;
+}
+
+.courseRail,
+.workPanel,
+.module {
+  background: rgba(255, 250, 240, 0.92);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.courseRail {
+  min-height: 560px;
+  padding: 18px;
+}
+
+.sectionHeader,
+.panelTopline {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.sectionHeader button {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 8px 12px;
+}
+
+.courseList {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.courseItem {
+  background: #fdf7ea;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  text-align: left;
+}
+
+.courseItem.active {
+  border-color: var(--teal);
+  box-shadow: inset 4px 0 0 var(--teal);
+}
+
+.courseItem strong,
+.courseItem span,
+.courseItem small {
+  overflow-wrap: anywhere;
+}
+
+.courseItem span,
+.courseItem small,
+.muted {
+  color: var(--muted);
+}
+
+.workPanel {
+  min-height: 560px;
+  padding: 24px;
+}
+
+.status {
+  border: 1px solid var(--line);
+  font-size: 0.92rem;
+  margin: 0;
+  max-width: 280px;
+  padding: 10px 12px;
+}
+
+.status.success {
+  background: rgba(15, 118, 110, 0.1);
+  border-color: rgba(15, 118, 110, 0.38);
+}
+
+.status.error {
+  background: rgba(194, 65, 50, 0.1);
+  border-color: rgba(194, 65, 50, 0.38);
+}
+
+.formGrid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 26px;
+}
+
+.module {
+  box-shadow: none;
+  padding: 20px;
+}
+
+label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.9rem;
+  font-weight: 700;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+input,
+select,
+textarea {
+  background: #fffdfa;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  outline: none;
+  padding: 12px 13px;
+  width: 100%;
+}
+
+textarea {
+  min-height: 118px;
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.fileDrop {
+  align-content: center;
+  border: 1px dashed var(--teal);
+  color: var(--ink);
+  min-height: 122px;
+  padding: 16px;
+}
+
+.fileDrop input {
+  border: 0;
+  padding: 0;
+}
+
+.primaryAction {
+  background: var(--teal);
+  border: 0;
+  color: white;
+  font-weight: 800;
+  padding: 13px 16px;
+  width: 100%;
+}
+
+.primaryAction.accent {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+.primaryAction:disabled,
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 860px) {
+  .workspace {
+    padding: 18px;
+  }
+
+  .masthead {
+    align-items: start;
+  }
+
+  .pulseBlock {
+    height: 76px;
+    width: 88px;
+  }
+
+  .shell,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .courseRail,
+  .workPanel {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .masthead,
+  .panelTopline {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pulseBlock {
+    width: 100%;
+  }
+
+  .status {
+    max-width: none;
+  }
+}
