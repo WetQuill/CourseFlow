@@ -21,6 +21,14 @@ export type Material = {
   created_at: string;
 };
 
+export type AutoMaterialUpload = {
+  material: Material;
+  course: Course;
+  course_auto_created: boolean;
+  detected_course_name: string;
+  match_confidence: string;
+};
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 // Central response parser keeps user-facing errors consistent across the UI.
@@ -68,4 +76,19 @@ export async function uploadMaterial(courseId: number, file: File, materialType:
   });
 
   return parseResponse<Material>(response);
+}
+
+export async function uploadMaterialAuto(file: File, materialType: string): Promise<AutoMaterialUpload> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (materialType) {
+    formData.append("material_type", materialType);
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/courses/auto-materials`, {
+    method: "POST",
+    body: formData
+  });
+
+  return parseResponse<AutoMaterialUpload>(response);
 }

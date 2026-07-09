@@ -1,13 +1,19 @@
 :root {
-  --paper: #f6f1e8;
-  --ink: #14211f;
-  --muted: #68736d;
-  --line: #d9d0c0;
-  --panel: #fffaf0;
-  --teal: #0f766e;
-  --amber: #d97706;
-  --coral: #c24132;
-  --shadow: 0 24px 80px rgba(20, 33, 31, 0.12);
+  --ink: #161713;
+  --ink-2: #2d312b;
+  --ash: #667064;
+  --mist: #e5ebe3;
+  --paper: #fbfaf3;
+  --panel: #f4f0e4;
+  --line: #c8d0c2;
+  --teal: #0f8a86;
+  --lime: #d7e95b;
+  --red: #d84f35;
+  --blue: #235c9d;
+  --shadow: 0 28px 70px rgba(22, 23, 19, 0.16);
+  --radius: 8px;
+  --font-display: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Avenir Next", "Gill Sans", sans-serif;
 }
 
 * {
@@ -22,12 +28,12 @@ body {
 
 body {
   background:
-    linear-gradient(90deg, rgba(20, 33, 31, 0.035) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(20, 33, 31, 0.035) 1px, transparent 1px),
-    var(--paper);
-  background-size: 34px 34px;
+    linear-gradient(90deg, rgba(22, 23, 19, 0.05) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(22, 23, 19, 0.04) 1px, transparent 1px),
+    linear-gradient(135deg, #eef3eb 0%, #dfe8e6 38%, #f0eee5 100%);
+  background-size: 38px 38px, 38px 38px, auto;
   color: var(--ink);
-  font-family: "Avenir Next", "IBM Plex Sans", "Helvetica Neue", sans-serif;
+  font-family: var(--font-body);
 }
 
 button,
@@ -41,26 +47,9 @@ button {
   cursor: pointer;
 }
 
-.workspace {
-  min-height: 100vh;
-  padding: 28px;
-}
-
-.masthead {
-  align-items: end;
-  display: flex;
-  justify-content: space-between;
-  margin: 0 auto 22px;
-  max-width: 1180px;
-}
-
-.eyebrow {
-  color: var(--teal);
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0;
-  margin: 0 0 8px;
-  text-transform: uppercase;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
 }
 
 h1,
@@ -70,173 +59,343 @@ p {
   margin-top: 0;
 }
 
-h1 {
-  font-family: "DIN Alternate", "Avenir Next Condensed", "Trebuchet MS", sans-serif;
-  font-size: clamp(2.4rem, 5vw, 5.7rem);
+.courseflow {
+  min-height: 100vh;
+  padding: 26px;
+}
+
+.topDeck,
+.consoleGrid {
+  margin: 0 auto;
+  max-width: 1320px;
+}
+
+.topDeck {
+  align-items: stretch;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+  margin-bottom: 18px;
+}
+
+.brandCluster,
+.deckMetrics,
+.courseIndex,
+.missionDesk {
+  border: 1px solid rgba(22, 23, 19, 0.22);
+  box-shadow: var(--shadow);
+}
+
+.brandCluster {
+  align-items: end;
+  background:
+    linear-gradient(90deg, rgba(215, 233, 91, 0.9) 0 12px, transparent 12px),
+    var(--ink);
+  color: var(--paper);
+  display: flex;
+  gap: 18px;
+  min-height: 146px;
+  padding: 24px 24px 22px 34px;
+}
+
+.brandSeal {
+  align-items: center;
+  background: var(--lime);
+  color: var(--ink);
+  display: grid;
+  flex: 0 0 76px;
+  font-family: "DIN Condensed", "Avenir Next Condensed", sans-serif;
+  font-size: 2.1rem;
+  font-weight: 900;
+  height: 76px;
+  justify-items: center;
+  line-height: 1;
+}
+
+.deckLabel {
+  color: var(--teal);
+  font-size: 0.74rem;
+  font-weight: 900;
   letter-spacing: 0;
-  line-height: 0.92;
+  line-height: 1;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.brandCluster .deckLabel {
+  color: var(--lime);
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: 4.6rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.98;
   margin-bottom: 0;
 }
 
 h2 {
-  font-size: clamp(1.5rem, 3vw, 2.6rem);
-  line-height: 1.04;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0;
+  line-height: 1.1;
   margin-bottom: 0;
 }
 
 h3 {
   font-size: 1.05rem;
-  margin-bottom: 18px;
+  line-height: 1.2;
+  margin-bottom: 0;
 }
 
-.pulseBlock {
-  align-items: center;
-  background: var(--ink);
-  color: var(--paper);
+.deckMetrics {
+  background: var(--paper);
   display: grid;
-  height: 96px;
-  justify-items: center;
-  padding: 12px;
-  width: 120px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.pulseBlock span {
-  font-family: "DIN Alternate", "Avenir Next Condensed", sans-serif;
-  font-size: 2.6rem;
-  line-height: 1;
-}
-
-.pulseBlock small {
-  color: #e5b75f;
-  font-weight: 700;
-}
-
-.shell {
+.deckMetrics div {
+  align-content: center;
+  border-left: 1px solid var(--line);
   display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(250px, 320px) 1fr;
-  margin: 0 auto;
-  max-width: 1180px;
-}
-
-.courseRail,
-.workPanel,
-.module {
-  background: rgba(255, 250, 240, 0.92);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-}
-
-.courseRail {
-  min-height: 560px;
+  min-height: 146px;
   padding: 18px;
 }
 
-.sectionHeader,
-.panelTopline {
+.deckMetrics div:first-child {
+  border-left: 0;
+}
+
+.deckMetrics strong {
+  font-family: "DIN Condensed", "Avenir Next Condensed", sans-serif;
+  font-size: 3rem;
+  line-height: 0.9;
+}
+
+.deckMetrics span {
+  color: var(--ash);
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-top: 12px;
+}
+
+.consoleGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(280px, 350px) minmax(0, 1fr);
+}
+
+.courseIndex,
+.missionDesk {
+  background: rgba(251, 250, 243, 0.92);
+}
+
+.courseIndex {
+  min-height: 630px;
+  padding: 18px;
+}
+
+.indexHeader,
+.deskRibbon,
+.panelHeader {
   align-items: center;
   display: flex;
   gap: 16px;
   justify-content: space-between;
 }
 
-.sectionHeader button {
-  background: transparent;
-  border: 1px solid var(--line);
-  color: var(--ink);
-  padding: 8px 12px;
+.indexHeader {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
 }
 
-.courseList {
+.smallButton,
+.primaryButton {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font-weight: 900;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.smallButton {
+  background: transparent;
+  color: var(--ink);
+}
+
+.smallButton:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.courseStack {
   display: grid;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
-.courseItem {
-  background: #fdf7ea;
+.emptyPanel {
+  align-content: center;
+  border: 1px dashed var(--line);
+  color: var(--ash);
+  display: grid;
+  min-height: 132px;
+  padding: 18px;
+  text-align: center;
+}
+
+.courseTicket {
+  align-items: stretch;
+  background: #fffef8;
   border: 1px solid var(--line);
   color: var(--ink);
   display: grid;
-  gap: 6px;
-  padding: 14px;
+  gap: 12px;
+  grid-template-columns: 34px minmax(0, 1fr) 40px;
+  min-height: 88px;
+  padding: 12px;
   text-align: left;
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.courseItem.active {
-  border-color: var(--teal);
-  box-shadow: inset 4px 0 0 var(--teal);
+.courseTicket:hover,
+.courseTicket.active {
+  border-color: var(--ink);
+  box-shadow: inset 5px 0 0 var(--teal);
+  transform: translateX(2px);
 }
 
-.courseItem strong,
-.courseItem span,
-.courseItem small {
+.ticketNumber {
+  color: var(--red);
+  font-family: "DIN Condensed", "Avenir Next Condensed", sans-serif;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.ticketBody {
+  display: grid;
+  min-width: 0;
+}
+
+.ticketBody strong,
+.ticketBody span {
   overflow-wrap: anywhere;
 }
 
-.courseItem span,
-.courseItem small,
-.muted {
-  color: var(--muted);
+.ticketBody strong {
+  font-size: 0.98rem;
+  line-height: 1.25;
 }
 
-.workPanel {
-  min-height: 560px;
-  padding: 24px;
+.ticketBody span {
+  color: var(--ash);
+  font-size: 0.84rem;
+  margin-top: 6px;
 }
 
-.status {
-  border: 1px solid var(--line);
-  font-size: 0.92rem;
-  margin: 0;
-  max-width: 280px;
-  padding: 10px 12px;
-}
-
-.status.success {
-  background: rgba(15, 118, 110, 0.1);
-  border-color: rgba(15, 118, 110, 0.38);
-}
-
-.status.error {
-  background: rgba(194, 65, 50, 0.1);
-  border-color: rgba(194, 65, 50, 0.38);
-}
-
-.formGrid {
+.ticketCount {
+  align-items: center;
+  background: var(--mist);
   display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  margin-top: 26px;
+  font-weight: 900;
+  justify-items: center;
 }
 
-.module {
-  box-shadow: none;
+.missionDesk {
+  min-height: 630px;
   padding: 20px;
 }
 
-label {
-  color: var(--muted);
+.deskRibbon {
+  background:
+    linear-gradient(90deg, rgba(15, 138, 134, 0.1), transparent 42%),
+    var(--paper);
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+
+.deskRibbon h2 {
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.deskRibbon p {
+  color: var(--ash);
+  line-height: 1.7;
+  margin-bottom: 0;
+  max-width: 720px;
+}
+
+.ribbonStamp {
+  align-content: center;
+  background: var(--ink);
+  color: var(--paper);
   display: grid;
-  font-size: 0.9rem;
-  font-weight: 700;
+  flex: 0 0 104px;
+  height: 104px;
+  justify-items: center;
+}
+
+.ribbonStamp span {
+  font-family: "DIN Condensed", "Avenir Next Condensed", sans-serif;
+  font-size: 3.1rem;
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.ribbonStamp small {
+  color: var(--lime);
+  font-weight: 900;
+}
+
+.workGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(260px, 0.92fr) minmax(320px, 1.2fr);
+  margin-top: 14px;
+}
+
+.controlPanel,
+.courseBrief {
+  border: 1px solid var(--line);
+  background: rgba(244, 240, 228, 0.84);
+  min-width: 0;
+  padding: 18px;
+}
+
+.createPanel {
+  grid-row: span 2;
+}
+
+.field {
+  color: var(--ink-2);
+  display: grid;
+  font-size: 0.88rem;
+  font-weight: 900;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-top: 14px;
 }
 
 input,
 select,
 textarea {
-  background: #fffdfa;
-  border: 1px solid var(--line);
+  background: #fffef8;
+  border: 1px solid rgba(22, 23, 19, 0.24);
+  border-radius: 0;
   color: var(--ink);
+  min-height: 46px;
   outline: none;
   padding: 12px 13px;
   width: 100%;
 }
 
 textarea {
-  min-height: 118px;
+  line-height: 1.5;
+  min-height: 142px;
   resize: vertical;
 }
 
@@ -244,79 +403,247 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--teal);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 0 0 3px rgba(15, 138, 134, 0.16);
 }
 
-.fileDrop {
-  align-content: center;
-  border: 1px dashed var(--teal);
+.primaryButton {
+  background: var(--lime);
   color: var(--ink);
-  min-height: 122px;
-  padding: 16px;
-}
-
-.fileDrop input {
-  border: 0;
-  padding: 0;
-}
-
-.primaryAction {
-  background: var(--teal);
-  border: 0;
-  color: white;
-  font-weight: 800;
-  padding: 13px 16px;
+  margin-top: 18px;
   width: 100%;
 }
 
-.primaryAction.accent {
-  background: var(--amber);
+.primaryButton:hover {
+  filter: brightness(0.97);
+}
+
+.primaryButton.dark {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.selectRow {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.65fr);
+}
+
+.selectRow.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.modeSwitch {
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  display: grid;
+  gap: 1px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.modeButton {
+  background: #fffef8;
+  border: 0;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 900;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.modeButton.active {
+  background: var(--lime);
+  box-shadow: inset 0 -4px 0 var(--teal);
+}
+
+.uploadHint {
+  color: var(--ash);
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.55;
+  margin: 12px 0 0;
+}
+
+.uploadSlot {
+  align-content: center;
+  background:
+    linear-gradient(90deg, rgba(35, 92, 157, 0.12) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(35, 92, 157, 0.1) 1px, transparent 1px),
+    #fffef8;
+  background-size: 18px 18px;
+  border: 2px dashed var(--blue);
+  color: var(--ink);
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  min-height: 156px;
+  padding: 18px;
+  position: relative;
+}
+
+.uploadSlot.filled {
+  border-color: var(--teal);
+}
+
+.uploadSlot input {
+  border: 0;
+  min-height: auto;
+  padding: 0;
+}
+
+.slotTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.slotMeta {
+  color: var(--ash);
+  font-size: 0.86rem;
+  font-weight: 900;
+}
+
+.courseBrief {
+  align-content: space-between;
+  display: grid;
+  min-height: 230px;
+}
+
+.briefList {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0;
+  margin: 16px 0;
+}
+
+.briefList div {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 70px minmax(0, 1fr);
+  min-height: 42px;
+}
+
+.briefList dt {
+  color: var(--ash);
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.briefList dd {
+  font-weight: 900;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nextQueue {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nextQueue span {
+  background: #fffef8;
+  border: 1px solid var(--line);
+  color: var(--ash);
+  font-size: 0.78rem;
+  font-weight: 900;
+  min-height: 36px;
+  padding: 9px 8px;
+  text-align: center;
+}
+
+.toast {
+  border: 1px solid var(--ink);
+  bottom: 24px;
+  box-shadow: 0 18px 44px rgba(22, 23, 19, 0.2);
+  font-weight: 900;
+  margin: 0;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 14px 16px;
+  position: fixed;
+  right: 24px;
+  z-index: 20;
+}
+
+.toast.success {
+  background: var(--lime);
   color: var(--ink);
 }
 
-.primaryAction:disabled,
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+.toast.error {
+  background: var(--red);
+  color: white;
 }
 
-@media (max-width: 860px) {
-  .workspace {
-    padding: 18px;
-  }
-
-  .masthead {
-    align-items: start;
-  }
-
-  .pulseBlock {
-    height: 76px;
-    width: 88px;
-  }
-
-  .shell,
-  .formGrid {
+@media (max-width: 1040px) {
+  .topDeck,
+  .consoleGrid {
     grid-template-columns: 1fr;
   }
 
-  .courseRail,
-  .workPanel {
+  .courseIndex,
+  .missionDesk {
     min-height: auto;
+  }
+
+  .courseStack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 560px) {
-  .masthead,
-  .panelTopline {
-    align-items: stretch;
-    flex-direction: column;
+@media (max-width: 760px) {
+  .courseflow {
+    padding: 14px;
   }
 
-  .pulseBlock {
+  .brandCluster {
+    align-items: start;
+    display: grid;
+    min-height: auto;
+    padding: 22px;
+  }
+
+  h1 {
+    font-size: 3rem;
+  }
+
+  h2 {
+    font-size: 1.55rem;
+  }
+
+  .deckMetrics,
+  .courseStack,
+  .workGrid,
+  .selectRow,
+  .nextQueue {
+    grid-template-columns: 1fr;
+  }
+
+  .deckMetrics div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    min-height: 92px;
+  }
+
+  .deckMetrics div:first-child {
+    border-top: 0;
+  }
+
+  .deskRibbon {
+    align-items: start;
+    display: grid;
+  }
+
+  .ribbonStamp {
+    height: 84px;
     width: 100%;
   }
 
-  .status {
-    max-width: none;
+  .toast {
+    bottom: 14px;
+    right: 14px;
   }
 }

@@ -10,12 +10,13 @@ from app.core.config import settings
 from app.models.course import Course
 from app.models.material import Material
 from app.schemas.course import CourseCreate, CourseRead
-from app.schemas.material import MaterialRead
+from app.schemas.material import AutoMaterialUploadRead, MaterialRead
+from app.services.course_catalog import match_course_name, normalize_course_text
 
 
 router = APIRouter(prefix="/courses", tags=["courses"])
 
-SAFE_FILENAME_PATTERN = re.compile(r"[^A-Za-z0-9._-]+")
+SAFE_FILENAME_PATTERN = re.compile(r"[^A-Za-z0-9\u4e00-\u9fff._-]+")
 CHUNK_SIZE = 1024 * 1024
 
 
@@ -33,55 +34,17 @@ def sanitize_filename(filename: str) -> str:
     return safe or "upload"
 
 
-@router.post("", response_model=CourseRead, status_code=status.HTTP_201_CREATED)
-def create_course(payload: CourseCreate, db: DatabaseSession) -> CourseRead:
-    """Create a course workspace. Authentication will attach owner_id later."""
-
-    course_name = payload.name.strip()
-    if not course_name:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Course name is required")
-
-    course = Course(
-        name=course_name,
-        semester=payload.semester.strip() if payload.semester else None,
-        description=payload.description.strip() if payload.description else None,
-    )
-    db.add(course)
-    db.commit()
-    db.refresh(course)
-    return build_course_response(course)
-
-
-@router.get("", response_model=list[CourseRead])
-def list_courses(db: DatabaseSession) -> list[CourseRead]:
-    """List courses with their uploaded material counts."""
-
-    statement = (
-        select(Course, func.count(Material.id).label("material_count"))
-        .outerjoin(Material, Material.course_id == Course.id)
-        .group_by(Course.id)
-        .order_by(Course.created_at.desc())
-    )
-    rows = db.execute(statement).all()
-    return [build_course_response(course, material_count) for course, material_count in rows]
-
-
-@router.post("/{course_id}/materials", response_model=MaterialRead, status_code=status.HTTP_201_CREATED)
-async def upload_material(
-    course_id: int,
+async def store_material_file(
+    course: Course,
     db: DatabaseSession,
-    file: UploadFile = File(...),
-    material_type: str | None = Form(default=None),
-) -> MaterialRead:
-    """Store one course material locally and persist its metadata in PostgreSQL."""
-
-    course = db.get(Course, course_id)
-    if course is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+    file: UploadFile,
+    material_type: str | None,
+) -> Material:
+    """Save an uploaded file under the course folder and persist metadata."""
 
     safe_original_name = sanitize_filename(file.filename or "upload")
     unique_name = f"{uuid4().hex}_{safe_original_name}"
-    course_upload_dir = settings.resolved_upload_dir / f"course_{course_id}"
+    course_upload_dir = settings.resolved_upload_dir / f"course_{course.id}"
     course_upload_dir.mkdir(parents=True, exist_ok=True)
     destination = course_upload_dir / unique_name
 
@@ -122,3 +85,102 @@ async def upload_material(
     db.commit()
     db.refresh(material)
     return material
+
+
+def find_course_by_name(courses: list[Course], course_name: str) -> Course | None:
+    """Find a course by normalized name so spacing and punctuation do not duplicate it."""
+
+    target = normalize_course_text(course_name)
+    return next((course for course in courses if normalize_course_text(course.name) == target), None)
+
+
+def get_course_material_count(course_id: int, db: DatabaseSession) -> int:
+    """Read the latest material count for a course."""
+
+    return db.scalar(select(func.count(Material.id)).where(Material.course_id == course_id)) or 0
+
+
+@router.post("", response_model=CourseRead, status_code=status.HTTP_201_CREATED)
+def create_course(payload: CourseCreate, db: DatabaseSession) -> CourseRead:
+    """Create a course workspace. Authentication will attach owner_id later."""
+
+    course_name = payload.name.strip()
+    if not course_name:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Course name is required")
+
+    course = Course(
+        name=course_name,
+        semester=payload.semester.strip() if payload.semester else None,
+        description=payload.description.strip() if payload.description else None,
+    )
+    db.add(course)
+    db.commit()
+    db.refresh(course)
+    return build_course_response(course)
+
+
+@router.get("", response_model=list[CourseRead])
+def list_courses(db: DatabaseSession) -> list[CourseRead]:
+    """List courses with their uploaded material counts."""
+
+    statement = (
+        select(Course, func.count(Material.id).label("material_count"))
+        .outerjoin(Material, Material.course_id == Course.id)
+        .group_by(Course.id)
+        .order_by(Course.created_at.desc())
+    )
+    rows = db.execute(statement).all()
+    return [build_course_response(course, material_count) for course, material_count in rows]
+
+
+@router.post("/auto-materials", response_model=AutoMaterialUploadRead, status_code=status.HTTP_201_CREATED)
+async def upload_material_with_auto_course(
+    db: DatabaseSession,
+    file: UploadFile = File(...),
+    material_type: str | None = Form(default=None),
+) -> AutoMaterialUploadRead:
+    """Recognize the course from the filename, create it if needed, and store the material."""
+
+    existing_courses = list(db.execute(select(Course).order_by(Course.created_at.desc())).scalars())
+    match = match_course_name(file.filename or "", (course.name for course in existing_courses))
+    if match is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="无法从文件名识别课程，请在文件名中包含课程名，例如：自动控制原理_第1章.pdf",
+        )
+
+    course = find_course_by_name(existing_courses, match.name)
+    course_auto_created = False
+    if course is None:
+        course = Course(name=match.name, description="自动识别创建：来自内置课程词库。")
+        db.add(course)
+        db.commit()
+        db.refresh(course)
+        course_auto_created = True
+
+    material = await store_material_file(course, db, file, material_type)
+    course_count = get_course_material_count(course.id, db)
+
+    return AutoMaterialUploadRead(
+        material=MaterialRead.model_validate(material),
+        course=build_course_response(course, course_count),
+        course_auto_created=course_auto_created,
+        detected_course_name=match.name,
+        match_confidence=match.confidence,
+    )
+
+
+@router.post("/{course_id}/materials", response_model=MaterialRead, status_code=status.HTTP_201_CREATED)
+async def upload_material(
+    course_id: int,
+    db: DatabaseSession,
+    file: UploadFile = File(...),
+    material_type: str | None = Form(default=None),
+) -> MaterialRead:
+    """Store one course material locally and persist its metadata in PostgreSQL."""
+
+    course = db.get(Course, course_id)
+    if course is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+
+    return await store_material_file(course, db, file, material_type)

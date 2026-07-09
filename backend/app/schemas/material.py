@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.course import CourseRead
+
 
 class MaterialRead(BaseModel):
     """Uploaded material metadata returned by the API."""
@@ -17,3 +19,13 @@ class MaterialRead(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AutoMaterialUploadRead(BaseModel):
+    """Response for automatic course recognition and material upload."""
+
+    material: MaterialRead
+    course: CourseRead
+    course_auto_created: bool
+    detected_course_name: str
+    match_confidence: str
