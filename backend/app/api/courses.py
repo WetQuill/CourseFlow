@@ -11,7 +11,8 @@ from app.models.course import Course
 from app.models.material import Material
 from app.schemas.course import CourseCreate, CourseRead
 from app.schemas.material import AutoMaterialUploadRead, MaterialRead
-from app.services.course_catalog import match_course_name, normalize_course_text
+from app.services.course_catalog import BUILTIN_COURSE_NAMES, CourseMatch, match_course_name, normalize_course_text
+from app.services.course_llm_matcher import match_file_llm
 
 
 router = APIRouter(prefix="/courses", tags=["courses"])
@@ -58,6 +59,9 @@ async def store_material_file(
                     size_exceeded = True
                     break
                 output.write(chunk)
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
     finally:
         await file.close()
 
@@ -81,8 +85,13 @@ async def store_material_file(
         storage_path=str(destination.relative_to(settings.resolved_upload_dir.parent)),
         material_type=material_type.strip() if material_type else None,
     )
-    db.add(material)
-    db.commit()
+    try:
+        db.add(material)
+        db.commit()
+    except Exception:
+        db.rollback()
+        destination.unlink(missing_ok=True)
+        raise
     db.refresh(material)
     return material
 
@@ -98,6 +107,16 @@ def get_course_material_count(course_id: int, db: DatabaseSession) -> int:
     """Read the latest material count for a course."""
 
     return db.scalar(select(func.count(Material.id)).where(Material.course_id == course_id)) or 0
+
+
+def detect_course_match(filename: str, existing_course_names: list[str]) -> CourseMatch | None:
+    """Recognize a course with deterministic rules first, then LLM fallback."""
+
+    return match_course_name(filename, existing_course_names) or match_file_llm(
+        filename,
+        existing_course_names,
+        BUILTIN_COURSE_NAMES,
+    )
 
 
 @router.post("", response_model=CourseRead, status_code=status.HTTP_201_CREATED)
@@ -142,11 +161,11 @@ async def upload_material_with_auto_course(
     """Recognize the course from the filename, create it if needed, and store the material."""
 
     existing_courses = list(db.execute(select(Course).order_by(Course.created_at.desc())).scalars())
-    match = match_course_name(file.filename or "", (course.name for course in existing_courses))
+    match = detect_course_match(file.filename or "", [course.name for course in existing_courses])
     if match is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="无法从文件名识别课程，请在文件名中包含课程名，例如：自动控制原理_第1章.pdf",
+            detail="文件名和大模型均无法识别课程，请改用指定课程上传或在文件名中包含课程名。",
         )
 
     course = find_course_by_name(existing_courses, match.name)
@@ -158,8 +177,10 @@ async def upload_material_with_auto_course(
         db.refresh(course)
         course_auto_created = True
 
+    course_id = course.id
     material = await store_material_file(course, db, file, material_type)
-    course_count = get_course_material_count(course.id, db)
+    course_count = get_course_material_count(course_id, db)
+    db.refresh(course)
 
     return AutoMaterialUploadRead(
         material=MaterialRead.model_validate(material),
@@ -183,4 +204,6 @@ async def upload_material(
     if course is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
 
-    return await store_material_file(course, db, file, material_type)
+    material = await store_material_file(course, db, file, material_type)
+    db.refresh(course)
+    return MaterialRead.model_validate(material)

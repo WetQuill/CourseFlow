@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     llm_provider: str = Field(default="openai", alias="LLM_PROVIDER")
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
     llm_base_url: str = Field(default="", alias="LLM_BASE_URL")
+    llm_model: str = Field(default="gpt-4o-mini", alias="LLM_MODEL")
     cors_origins: str = Field(default="http://localhost:3000", alias="CORS_ORIGINS")
 
     model_config = SettingsConfigDict(
