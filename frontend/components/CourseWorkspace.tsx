@@ -1,8 +1,19 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Course, createCourse, fetchCourses, uploadMaterial, uploadMaterialAuto } from "@/lib/api";
+import {
+  Course,
+  Material,
+  canPreviewMaterial,
+  createCourse,
+  fetchCourseMaterials,
+  fetchCourses,
+  getMaterialContentUrl,
+  getMaterialExtension,
+  uploadMaterial,
+  uploadMaterialAuto
+} from "@/lib/api";
 
 type Status = {
   tone: "idle" | "success" | "error";
@@ -16,6 +27,7 @@ const uploadModes = [
 ] as const;
 
 type UploadMode = (typeof uploadModes)[number]["value"];
+type MaterialSort = "newest" | "name" | "size";
 
 function formatFileSize(size: number) {
   if (size < 1024) {
@@ -36,6 +48,21 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function formatArchiveDate(value: string) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(new Date(value));
+}
+
+function formatBadge(material: Material) {
+  const extension = getMaterialExtension(material).toUpperCase();
+  return extension === "FILE" ? "DOC" : extension.slice(0, 4);
+}
+
 export default function CourseWorkspace() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
@@ -50,6 +77,14 @@ export default function CourseWorkspace() {
   const [isCreating, setIsCreating] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [status, setStatus] = useState<Status>({ tone: "idle", message: "" });
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [isMaterialsLoading, setIsMaterialsLoading] = useState(false);
+  const [materialsError, setMaterialsError] = useState("");
+  const [materialSearch, setMaterialSearch] = useState("");
+  const [materialFilter, setMaterialFilter] = useState("all");
+  const [materialSort, setMaterialSort] = useState<MaterialSort>("newest");
+  const [previewMaterial, setPreviewMaterial] = useState<Material | null>(null);
+  const materialsRequest = useRef(0);
 
   const selectedCourse = useMemo(
     () => courses.find((course) => course.id === selectedCourseId) ?? null,
@@ -60,6 +95,35 @@ export default function CourseWorkspace() {
     () => courses.reduce((sum, course) => sum + course.material_count, 0),
     [courses]
   );
+
+  const courseMaterialSize = useMemo(
+    () => materials.reduce((sum, material) => sum + material.file_size, 0),
+    [materials]
+  );
+
+  const availableMaterialTypes = useMemo(
+    () => Array.from(new Set(materials.map((material) => material.material_type).filter(Boolean) as string[])).sort(),
+    [materials]
+  );
+
+  const visibleMaterials = useMemo(() => {
+    const query = materialSearch.trim().toLocaleLowerCase("zh-CN");
+    const filtered = materials.filter((material) => {
+      const matchesSearch = !query || material.original_filename.toLocaleLowerCase("zh-CN").includes(query);
+      const matchesType = materialFilter === "all" || material.material_type === materialFilter;
+      return matchesSearch && matchesType;
+    });
+
+    return [...filtered].sort((left, right) => {
+      if (materialSort === "name") {
+        return left.original_filename.localeCompare(right.original_filename, "zh-CN");
+      }
+      if (materialSort === "size") {
+        return right.file_size - left.file_size;
+      }
+      return new Date(right.created_at).getTime() - new Date(left.created_at).getTime() || right.id - left.id;
+    });
+  }, [materialFilter, materialSearch, materialSort, materials]);
 
   // Course loading is shared by the initial render and mutations that refresh counts.
   const loadCourses = useCallback(async () => {
@@ -80,9 +144,63 @@ export default function CourseWorkspace() {
     }
   }, []);
 
+  const loadMaterials = useCallback(async (courseId: number) => {
+    const requestId = ++materialsRequest.current;
+    setIsMaterialsLoading(true);
+    setMaterialsError("");
+    try {
+      const data = await fetchCourseMaterials(courseId);
+      if (requestId === materialsRequest.current) {
+        setMaterials(data);
+      }
+    } catch (error) {
+      if (requestId === materialsRequest.current) {
+        setMaterials([]);
+        setMaterialsError(error instanceof Error ? error.message : "资料档案读取失败");
+      }
+    } finally {
+      if (requestId === materialsRequest.current) {
+        setIsMaterialsLoading(false);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     void loadCourses();
   }, [loadCourses]);
+
+  useEffect(() => {
+    setMaterialSearch("");
+    setMaterialFilter("all");
+    setPreviewMaterial(null);
+    if (selectedCourseId) {
+      void loadMaterials(selectedCourseId);
+    } else {
+      materialsRequest.current += 1;
+      setMaterials([]);
+      setIsMaterialsLoading(false);
+      setMaterialsError("");
+    }
+  }, [loadMaterials, selectedCourseId]);
+
+  useEffect(() => {
+    if (!previewMaterial) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPreviewMaterial(null);
+      }
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [previewMaterial]);
 
   async function handleCreateCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -144,6 +262,9 @@ export default function CourseWorkspace() {
       setFileInputKey((current) => current + 1);
       await loadCourses();
       setSelectedCourseId(nextSelectedCourseId);
+      if (nextSelectedCourseId) {
+        await loadMaterials(nextSelectedCourseId);
+      }
     } catch (error) {
       setStatus({ tone: "error", message: error instanceof Error ? error.message : "资料上传失败" });
     } finally {
@@ -377,8 +498,210 @@ export default function CourseWorkspace() {
               </div>
             </section>
           </div>
+
+          <section className="materialArchive" aria-labelledby="material-archive-title">
+            <header className="archiveHeader">
+              <div>
+                <p className="deckLabel">Material Archive / Local Storage</p>
+                <h2 id="material-archive-title">资料档案</h2>
+                <p className="archiveCourseName">{selectedCourse?.name ?? "选择课程后读取资料"}</p>
+              </div>
+              <div className="archiveMetrics" aria-label="当前课程资料统计">
+                <div>
+                  <strong>{materials.length}</strong>
+                  <span>文件</span>
+                </div>
+                <div>
+                  <strong>{formatFileSize(courseMaterialSize)}</strong>
+                  <span>占用空间</span>
+                </div>
+              </div>
+            </header>
+
+            <div className="archiveToolbar">
+              <label className="archiveSearch">
+                <span>检索文件名</span>
+                <input
+                  disabled={!selectedCourse}
+                  onChange={(event) => setMaterialSearch(event.target.value)}
+                  placeholder="输入关键词定位档案…"
+                  type="search"
+                  value={materialSearch}
+                />
+              </label>
+              <label className="archiveSelect">
+                <span>资料类型</span>
+                <select
+                  disabled={!selectedCourse}
+                  onChange={(event) => setMaterialFilter(event.target.value)}
+                  value={materialFilter}
+                >
+                  <option value="all">全部类型</option>
+                  {availableMaterialTypes.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="archiveSelect">
+                <span>档案排序</span>
+                <select
+                  disabled={!selectedCourse}
+                  onChange={(event) => setMaterialSort(event.target.value as MaterialSort)}
+                  value={materialSort}
+                >
+                  <option value="newest">最近上传</option>
+                  <option value="name">文件名称</option>
+                  <option value="size">文件大小</option>
+                </select>
+              </label>
+              <button
+                className="archiveSync"
+                disabled={!selectedCourse || isMaterialsLoading}
+                onClick={() => selectedCourseId && void loadMaterials(selectedCourseId)}
+                type="button"
+              >
+                {isMaterialsLoading ? "读取中" : "刷新档案"}
+              </button>
+            </div>
+
+            <div className="archiveColumnLabels" aria-hidden="true">
+              <span>编号 / 文件</span>
+              <span>类型</span>
+              <span>文件大小</span>
+              <span>归档时间</span>
+              <span>操作</span>
+            </div>
+
+            <div className="archiveBody" aria-live="polite">
+              {isMaterialsLoading ? (
+                <div className="archiveLoading" role="status">
+                  {[0, 1, 2].map((item) => (
+                    <span key={item} />
+                  ))}
+                  <p>正在调取课程档案</p>
+                </div>
+              ) : materialsError ? (
+                <div className="archiveEmpty errorState">
+                  <span aria-hidden="true">!</span>
+                  <strong>档案读取中断</strong>
+                  <p>{materialsError}</p>
+                  <button onClick={() => selectedCourseId && void loadMaterials(selectedCourseId)} type="button">
+                    重新读取
+                  </button>
+                </div>
+              ) : !selectedCourse ? (
+                <div className="archiveEmpty">
+                  <span aria-hidden="true">00</span>
+                  <strong>尚未选定课程</strong>
+                  <p>从左侧课程索引选择一门课程，资料档案会在这里展开。</p>
+                </div>
+              ) : materials.length === 0 ? (
+                <div className="archiveEmpty">
+                  <span aria-hidden="true">00</span>
+                  <strong>空档案</strong>
+                  <p>这门课程还没有文件，可从上方资料上传台归档第一份资料。</p>
+                </div>
+              ) : visibleMaterials.length === 0 ? (
+                <div className="archiveEmpty compact">
+                  <span aria-hidden="true">∅</span>
+                  <strong>没有匹配档案</strong>
+                  <p>调整文件名关键词或资料类型后重试。</p>
+                </div>
+              ) : (
+                <ol className="materialList">
+                  {visibleMaterials.map((material, index) => {
+                    const previewable = canPreviewMaterial(material);
+                    return (
+                      <li className="materialRecord" key={material.id} style={{ "--record-index": index } as CSSProperties}>
+                        <div className="recordIdentity">
+                          <span className="fileBadge" aria-hidden="true">
+                            {formatBadge(material)}
+                          </span>
+                          <div>
+                            <strong>{material.original_filename}</strong>
+                            <span>CF-{String(material.id).padStart(4, "0")}</span>
+                          </div>
+                        </div>
+                        <span className="recordType" data-label="类型">
+                          {material.material_type || "未分类"}
+                        </span>
+                        <span className="recordMeta" data-label="大小">
+                          {formatFileSize(material.file_size)}
+                        </span>
+                        <time className="recordMeta" data-label="归档" dateTime={material.created_at}>
+                          {formatArchiveDate(material.created_at)}
+                        </time>
+                        <div className="recordActions">
+                          {previewable ? (
+                            <button onClick={() => setPreviewMaterial(material)} type="button">
+                              打开
+                            </button>
+                          ) : null}
+                          <a
+                            href={getMaterialContentUrl(material.course_id, material.id, true)}
+                            rel="noreferrer"
+                            target="_blank"
+                          >
+                            {previewable ? "下载" : "下载查看"}
+                          </a>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+          </section>
         </section>
       </section>
+
+      {previewMaterial ? (
+        <div className="previewScrim" onMouseDown={() => setPreviewMaterial(null)} role="presentation">
+          <section
+            aria-labelledby="preview-title"
+            aria-modal="true"
+            className="previewDialog"
+            onMouseDown={(event) => event.stopPropagation()}
+            role="dialog"
+          >
+            <header className="previewHeader">
+              <div>
+                <p className="deckLabel">Archive Reader / CF-{String(previewMaterial.id).padStart(4, "0")}</p>
+                <h2 id="preview-title">{previewMaterial.original_filename}</h2>
+              </div>
+              <div className="previewActions">
+                <a
+                  href={getMaterialContentUrl(previewMaterial.course_id, previewMaterial.id, true)}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  下载原件
+                </a>
+                <button autoFocus aria-label="关闭文件预览" onClick={() => setPreviewMaterial(null)} type="button">
+                  ×
+                </button>
+              </div>
+            </header>
+            <div className="previewViewport">
+              {previewMaterial.content_type?.startsWith("image/") ||
+              ["png", "jpg", "jpeg", "webp", "gif"].includes(getMaterialExtension(previewMaterial)) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  alt={previewMaterial.original_filename}
+                  src={getMaterialContentUrl(previewMaterial.course_id, previewMaterial.id)}
+                />
+              ) : (
+                <iframe
+                  src={getMaterialContentUrl(previewMaterial.course_id, previewMaterial.id)}
+                  title={`${previewMaterial.original_filename} 文件预览`}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       {status.message ? (
         <p className={`toast ${status.tone}`} role="status" aria-live="polite">

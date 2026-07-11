@@ -31,6 +31,8 @@ export type AutoMaterialUpload = {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
+const PREVIEWABLE_EXTENSIONS = new Set(["pdf", "png", "jpg", "jpeg", "webp", "gif", "txt", "md"]);
+
 // Central response parser keeps user-facing errors consistent across the UI.
 async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -45,6 +47,30 @@ async function parseResponse<T>(response: Response): Promise<T> {
 export async function fetchCourses(): Promise<Course[]> {
   const response = await fetch(`${API_BASE_URL}/api/courses`, { cache: "no-store" });
   return parseResponse<Course[]>(response);
+}
+
+export async function fetchCourseMaterials(courseId: number): Promise<Material[]> {
+  const response = await fetch(`${API_BASE_URL}/api/courses/${courseId}/materials`, { cache: "no-store" });
+  return parseResponse<Material[]>(response);
+}
+
+export function getMaterialContentUrl(courseId: number, materialId: number, download = false): string {
+  const query = download ? "?download=true" : "";
+  return `${API_BASE_URL}/api/courses/${courseId}/materials/${materialId}/content${query}`;
+}
+
+export function getMaterialExtension(material: Material): string {
+  return material.original_filename.split(".").pop()?.toLowerCase() || "file";
+}
+
+export function canPreviewMaterial(material: Material): boolean {
+  const contentType = material.content_type?.toLowerCase() ?? "";
+  return (
+    contentType === "application/pdf" ||
+    contentType.startsWith("image/") ||
+    contentType.startsWith("text/") ||
+    PREVIEWABLE_EXTENSIONS.has(getMaterialExtension(material))
+  );
 }
 
 export async function createCourse(payload: {

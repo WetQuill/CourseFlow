@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
 from app.api.deps import DatabaseSession
@@ -109,6 +110,27 @@ def get_course_material_count(course_id: int, db: DatabaseSession) -> int:
     return db.scalar(select(func.count(Material.id)).where(Material.course_id == course_id)) or 0
 
 
+def resolve_material_path(course_id: int, material: Material) -> Path:
+    """Resolve one stored material without allowing metadata to escape its course directory."""
+
+    upload_dir = settings.resolved_upload_dir.resolve()
+    course_upload_dir = (upload_dir / f"course_{course_id}").resolve()
+    try:
+        course_upload_dir.relative_to(upload_dir)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material file not found") from error
+
+    candidate = (course_upload_dir / material.filename).resolve()
+    try:
+        candidate.relative_to(course_upload_dir)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material file not found") from error
+
+    if not candidate.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material file not found")
+    return candidate
+
+
 def detect_course_match(filename: str, existing_course_names: list[str]) -> CourseMatch | None:
     """Recognize a course with deterministic rules first, then LLM fallback."""
 
@@ -207,3 +229,45 @@ async def upload_material(
     material = await store_material_file(course, db, file, material_type)
     db.refresh(course)
     return MaterialRead.model_validate(material)
+
+
+@router.get("/{course_id}/materials", response_model=list[MaterialRead])
+def list_course_materials(course_id: int, db: DatabaseSession) -> list[MaterialRead]:
+    """List a course's registered materials, newest uploads first."""
+
+    if db.get(Course, course_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+
+    statement = (
+        select(Material)
+        .where(Material.course_id == course_id)
+        .order_by(Material.created_at.desc(), Material.id.desc())
+    )
+    return [MaterialRead.model_validate(material) for material in db.execute(statement).scalars()]
+
+
+@router.get("/{course_id}/materials/{material_id}/content", response_class=FileResponse)
+def read_material_content(
+    course_id: int,
+    material_id: int,
+    db: DatabaseSession,
+    download: bool = False,
+) -> FileResponse:
+    """Open or download one material after enforcing its course boundary."""
+
+    if db.get(Course, course_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+
+    material = db.scalar(
+        select(Material).where(Material.id == material_id, Material.course_id == course_id)
+    )
+    if material is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found")
+
+    path = resolve_material_path(course_id, material)
+    return FileResponse(
+        path,
+        media_type=material.content_type or "application/octet-stream",
+        filename=material.original_filename,
+        content_disposition_type="attachment" if download else "inline",
+    )
