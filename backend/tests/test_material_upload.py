@@ -189,6 +189,82 @@ class MaterialUploadTests(unittest.TestCase):
 
         self.assertEqual(context.exception.status_code, 404)
 
+    def test_pdf_preview_returns_original_pdf_inline(self):
+        material = _material(original_filename="讲义.pdf")
+        db = MagicMock()
+        db.get.return_value = SimpleNamespace(id=1)
+        db.scalar.return_value = material
+
+        with TemporaryDirectory() as temporary_dir:
+            upload_dir = Path(temporary_dir) / "uploads"
+            material_path = upload_dir / "course_1" / material.filename
+            material_path.parent.mkdir(parents=True)
+            material_path.write_bytes(b"pdf")
+            with patch.object(
+                type(courses.settings),
+                "resolved_upload_dir",
+                new_callable=PropertyMock,
+                return_value=upload_dir,
+            ):
+                response = courses.read_material_preview(1, material.id, db)
+
+        self.assertEqual(response.media_type, "application/pdf")
+        self.assertTrue(response.headers["content-disposition"].startswith("inline;"))
+
+    def test_presentation_preview_uses_generated_pdf(self):
+        material = _material(
+            filename="stored_slides.pptx",
+            original_filename="课堂课件.pptx",
+            content_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        )
+        db = MagicMock()
+        db.get.return_value = SimpleNamespace(id=1)
+        db.scalar.return_value = material
+
+        with TemporaryDirectory() as temporary_dir:
+            upload_dir = Path(temporary_dir) / "uploads"
+            material_path = upload_dir / "course_1" / material.filename
+            preview_path = upload_dir / "course_1" / ".previews" / "stored_slides.pptx.pdf"
+            material_path.parent.mkdir(parents=True)
+            preview_path.parent.mkdir()
+            material_path.write_bytes(b"pptx")
+            preview_path.write_bytes(b"pdf")
+            with (
+                patch.object(
+                    type(courses.settings),
+                    "resolved_upload_dir",
+                    new_callable=PropertyMock,
+                    return_value=upload_dir,
+                ),
+                patch.object(courses, "create_presentation_preview", return_value=preview_path) as converter,
+            ):
+                response = courses.read_material_preview(1, material.id, db)
+
+        converter.assert_called_once_with(material_path.resolve())
+        self.assertEqual(response.media_type, "application/pdf")
+
+    def test_preview_rejects_unsupported_material(self):
+        material = _material(filename="notes.md", original_filename="notes.md", content_type="text/markdown")
+        db = MagicMock()
+        db.get.return_value = SimpleNamespace(id=1)
+        db.scalar.return_value = material
+
+        with TemporaryDirectory() as temporary_dir:
+            upload_dir = Path(temporary_dir) / "uploads"
+            material_path = upload_dir / "course_1" / material.filename
+            material_path.parent.mkdir(parents=True)
+            material_path.write_text("# Notes")
+            with patch.object(
+                type(courses.settings),
+                "resolved_upload_dir",
+                new_callable=PropertyMock,
+                return_value=upload_dir,
+            ):
+                with self.assertRaises(HTTPException) as context:
+                    courses.read_material_preview(1, material.id, db)
+
+        self.assertEqual(context.exception.status_code, 415)
+
 
 def _material(**overrides):
     values = {

@@ -31,7 +31,7 @@ export type AutoMaterialUpload = {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
-const PREVIEWABLE_EXTENSIONS = new Set(["pdf", "png", "jpg", "jpeg", "webp", "gif", "txt", "md"]);
+const PREVIEWABLE_EXTENSIONS = new Set(["pdf", "ppt", "pptx", "png", "jpg", "jpeg", "webp", "gif", "txt", "md"]);
 
 // Central response parser keeps user-facing errors consistent across the UI.
 async function parseResponse<T>(response: Response): Promise<T> {
@@ -57,6 +57,10 @@ export async function fetchCourseMaterials(courseId: number): Promise<Material[]
 export function getMaterialContentUrl(courseId: number, materialId: number, download = false): string {
   const query = download ? "?download=true" : "";
   return `${API_BASE_URL}/api/courses/${courseId}/materials/${materialId}/content${query}`;
+}
+
+export function getMaterialPreviewUrl(courseId: number, materialId: number): string {
+  return `${API_BASE_URL}/api/courses/${courseId}/materials/${materialId}/preview`;
 }
 
 export function getMaterialExtension(material: Material): string {

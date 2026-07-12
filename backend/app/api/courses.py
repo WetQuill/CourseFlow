@@ -14,6 +14,7 @@ from app.schemas.course import CourseCreate, CourseRead
 from app.schemas.material import AutoMaterialUploadRead, MaterialRead
 from app.services.course_catalog import BUILTIN_COURSE_NAMES, CourseMatch, match_course_name, normalize_course_text
 from app.services.course_llm_matcher import match_file_llm
+from app.services.document_preview import DocumentPreviewError, create_presentation_preview
 
 
 router = APIRouter(prefix="/courses", tags=["courses"])
@@ -270,4 +271,44 @@ def read_material_content(
         media_type=material.content_type or "application/octet-stream",
         filename=material.original_filename,
         content_disposition_type="attachment" if download else "inline",
+    )
+
+
+@router.get("/{course_id}/materials/{material_id}/preview", response_class=FileResponse)
+def read_material_preview(course_id: int, material_id: int, db: DatabaseSession) -> FileResponse:
+    """Return a browser-readable PDF preview for PDFs and PowerPoint files."""
+
+    if db.get(Course, course_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
+
+    material = db.scalar(
+        select(Material).where(Material.id == material_id, Material.course_id == course_id)
+    )
+    if material is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found")
+
+    source = resolve_material_path(course_id, material)
+    extension = source.suffix.lower()
+    if extension == ".pdf":
+        preview_path = source
+    elif extension in {".ppt", ".pptx"}:
+        try:
+            preview_path = create_presentation_preview(source)
+        except DocumentPreviewError as error:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(error),
+            ) from error
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="This material does not have a PDF preview",
+        )
+
+    preview_filename = f"{Path(material.original_filename).stem}.pdf"
+    return FileResponse(
+        preview_path,
+        media_type="application/pdf",
+        filename=preview_filename,
+        content_disposition_type="inline",
     )

@@ -1,6 +1,7 @@
 "use client";
 
 import { CSSProperties, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 
 import {
   Course,
@@ -14,6 +15,11 @@ import {
   uploadMaterial,
   uploadMaterialAuto
 } from "@/lib/api";
+
+const MaterialReader = dynamic(() => import("@/components/MaterialReader"), {
+  loading: () => <div className="readerModuleLoading">正在装载档案阅读器…</div>,
+  ssr: false
+});
 
 type Status = {
   tone: "idle" | "success" | "error";
@@ -693,10 +699,7 @@ export default function CourseWorkspace() {
                   src={getMaterialContentUrl(previewMaterial.course_id, previewMaterial.id)}
                 />
               ) : (
-                <iframe
-                  src={getMaterialContentUrl(previewMaterial.course_id, previewMaterial.id)}
-                  title={`${previewMaterial.original_filename} 文件预览`}
-                />
+                <MaterialReader material={previewMaterial} />
               )}
             </div>
           </section>

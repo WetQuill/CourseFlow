@@ -14,6 +14,7 @@
   --radius: 8px;
   --font-display: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
   --font-body: "IBM Plex Sans", "Avenir Next", "Gill Sans", sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
 }
 
 * {
@@ -1037,6 +1038,271 @@ textarea:focus {
   width: 100%;
 }
 
+.previewViewport > .pdfReader,
+.previewViewport > .markdownReader,
+.previewViewport > .plainTextReader,
+.previewViewport > .readerMessage,
+.previewViewport > .readerModuleLoading {
+  height: 100%;
+  width: 100%;
+}
+
+.pdfReader {
+  background: #cbd1cb;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.readerToolbar {
+  align-items: center;
+  background: var(--paper);
+  border-bottom: 1px solid var(--ink);
+  box-shadow: 0 6px 20px rgba(22, 23, 19, 0.12);
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 7px 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.readerPageControls,
+.readerZoomControls {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+}
+
+.readerToolbar button {
+  background: transparent;
+  border-color: rgba(22, 23, 19, 0.35);
+  min-height: 38px;
+  padding: 8px 12px;
+}
+
+.readerToolbar button:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--lime);
+}
+
+.readerToolbar button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.readerPageControls label {
+  align-items: center;
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  gap: 6px;
+  letter-spacing: 0.04em;
+}
+
+.readerPageControls label > span {
+  color: var(--ash);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+
+.readerPageControls input {
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font: inherit;
+  height: 34px;
+  padding: 4px;
+  text-align: center;
+  width: 54px;
+}
+
+.readerPageControls input::-webkit-inner-spin-button,
+.readerPageControls input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.readerZoomControls {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 3px;
+}
+
+.readerZoomControls button {
+  border: 0;
+  color: var(--paper);
+  font-size: 1.1rem;
+  min-height: 32px;
+  min-width: 34px;
+  padding: 3px 9px;
+}
+
+.readerZoomControls output {
+  color: var(--lime);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  min-width: 48px;
+  text-align: center;
+}
+
+.pdfCanvasViewport {
+  background:
+    linear-gradient(90deg, rgba(22, 23, 19, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(22, 23, 19, 0.055) 1px, transparent 1px),
+    #cbd1cb;
+  background-size: 22px 22px;
+  min-height: 0;
+  overflow: auto;
+  padding: 22px;
+}
+
+.pdfCanvasViewport .react-pdf__Document {
+  display: flex;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.pdfCanvasViewport .react-pdf__Page {
+  align-self: flex-start;
+  box-shadow: 0 18px 54px rgba(22, 23, 19, 0.28);
+}
+
+.readerMessage,
+.readerModuleLoading {
+  align-content: center;
+  justify-items: center;
+  min-height: 260px;
+  padding: 30px;
+  text-align: center;
+}
+
+.readerMessage span {
+  align-content: center;
+  background: var(--ink);
+  color: var(--lime);
+  display: grid;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  height: 54px;
+  margin-bottom: 14px;
+  transform: rotate(-3deg);
+  width: 54px;
+}
+
+.readerMessage p,
+.readerModuleLoading {
+  color: var(--ash);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.markdownReader,
+.plainTextReader {
+  background:
+    linear-gradient(90deg, var(--teal) 0 6px, transparent 6px),
+    #fffef8;
+  box-shadow: 0 18px 56px rgba(22, 23, 19, 0.22);
+  color: var(--ink);
+  margin: auto;
+  max-width: 980px;
+  overflow: auto;
+  padding: clamp(28px, 5vw, 72px);
+}
+
+.markdownReader > :first-child {
+  margin-top: 0;
+}
+
+.markdownReader h1,
+.markdownReader h2,
+.markdownReader h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  margin: 1.5em 0 0.55em;
+}
+
+.markdownReader h1 {
+  border-bottom: 4px solid var(--ink);
+  font-size: clamp(2rem, 4vw, 4rem);
+  padding-bottom: 0.2em;
+}
+
+.markdownReader h2 {
+  font-size: clamp(1.45rem, 2.5vw, 2.35rem);
+}
+
+.markdownReader p,
+.markdownReader li {
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+.markdownReader a {
+  color: var(--blue);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.markdownReader blockquote {
+  background: rgba(31, 122, 103, 0.08);
+  border-left: 5px solid var(--teal);
+  margin-inline: 0;
+  padding: 8px 22px;
+}
+
+.markdownReader code,
+.plainTextReader {
+  font-family: var(--font-mono);
+}
+
+.markdownReader :not(pre) > code {
+  background: #e9ede5;
+  padding: 0.15em 0.35em;
+}
+
+.markdownReader pre {
+  background: var(--ink);
+  color: #f7f4e9;
+  overflow: auto;
+  padding: 20px;
+}
+
+.markdownReader table {
+  border-collapse: collapse;
+  display: block;
+  margin: 24px 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markdownReader th,
+.markdownReader td {
+  border: 1px solid var(--ink);
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.markdownReader th {
+  background: var(--ink);
+  color: var(--lime);
+}
+
+.markdownReader img {
+  height: auto;
+  max-width: 100%;
+}
+
+.plainTextReader {
+  font-size: 0.9rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
 .previewViewport img {
   box-shadow: 0 16px 52px rgba(22, 23, 19, 0.24);
   display: block;
@@ -1294,6 +1560,38 @@ textarea:focus-visible {
 
   .previewViewport {
     padding: 8px;
+  }
+
+  .readerToolbar {
+    align-items: stretch;
+    display: grid;
+    gap: 6px;
+  }
+
+  .readerPageControls {
+    justify-content: space-between;
+  }
+
+  .readerPageControls label > span {
+    display: none;
+  }
+
+  .readerPageControls button {
+    font-size: 0.72rem;
+    padding-inline: 8px;
+  }
+
+  .readerZoomControls {
+    justify-content: center;
+  }
+
+  .pdfCanvasViewport {
+    padding: 10px;
+  }
+
+  .markdownReader,
+  .plainTextReader {
+    padding: 24px 20px 36px 27px;
   }
 
   .toast {

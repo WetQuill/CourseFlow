@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     )
     upload_dir: str = Field(default="./uploads", alias="UPLOAD_DIR")
     max_upload_size_mb: int = Field(default=50, alias="MAX_UPLOAD_SIZE_MB")
+    libreoffice_binary: str = Field(default="soffice", alias="LIBREOFFICE_BINARY")
+    document_preview_timeout_seconds: int = Field(default=60, alias="DOCUMENT_PREVIEW_TIMEOUT_SECONDS")
     llm_provider: str = Field(default="openai", alias="LLM_PROVIDER")
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
     llm_base_url: str = Field(default="", alias="LLM_BASE_URL")

@@ -9,6 +9,7 @@
 - 后续向量检索：pgvector
 - 前端：Next.js、React、TypeScript
 - 文件存储：本地 `uploads/` 文件夹
+- 文件预览：PDF.js、React Markdown；PPT/PPTX 通过 LibreOffice 转为缓存 PDF
 - 配置：`.env` 环境变量，真实 API Key 不进入仓库
 
 ## 项目结构
@@ -51,6 +52,8 @@ cp .env.example .env
 DATABASE_URL=postgresql+psycopg://postgres:password@localhost:5432/courseflow
 UPLOAD_DIR=./uploads
 MAX_UPLOAD_SIZE_MB=50
+LIBREOFFICE_BINARY=soffice
+DOCUMENT_PREVIEW_TIMEOUT_SECONDS=60
 LLM_PROVIDER=openai
 LLM_API_KEY=your_api_key_here
 LLM_BASE_URL=
@@ -131,6 +134,11 @@ npm run dev
 ```text
 http://localhost:3000
 ```
+
+PDF 和 Markdown 文件可直接在档案阅读器中打开。PPT/PPTX 会在首次预览时调用 LibreOffice
+生成 PDF 缓存，因此运行后端的机器需要安装 LibreOffice，并确保 `LIBREOFFICE_BINARY`
+指向 `soffice` 可执行文件。macOS Homebrew 可使用 `brew install --cask libreoffice`；服务器部署时
+建议将转换任务放在受限容器或独立 worker 中。
 
 如果后端地址不是 `http://localhost:8000`，请在前端运行环境中设置：
 
