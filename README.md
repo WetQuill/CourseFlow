@@ -1,6 +1,16 @@
 # 课序 CourseFlow
 
-课序 CourseFlow 是一个面向大学生课程学习的 AI 资料整理与复习平台。第一阶段完成项目基础骨架、课程管理、资料上传和基于文件名的课程自动识别；智能归档可选接入大模型做文件名兜底识别，暂不接入 OCR、文档解析、向量检索或复习计划生成。
+课序 CourseFlow 是一个面向大学生课程学习的 AI 资料整理与复习平台。当前版本提供课程管理、资料上传、文件名智能归档和网页内资料阅读；智能归档可选接入大模型做文件名兜底识别，暂不接入 OCR、文档正文解析、向量检索或复习计划生成。
+
+## 当前功能
+
+- 创建课程、维护学期与课程备注。
+- 上传课程资料，或根据文件名自动识别课程并归档。
+- 内置常见本科课程词库，匹配失败时可使用 OpenAI 或 DeepSeek 兼容接口兜底。
+- 在网页内阅读 PDF，支持分页、页码跳转、缩放和文本选择。
+- 将 PPT/PPTX 按需转换为缓存 PDF，并使用同一阅读器打开。
+- 渲染 Markdown 的 CommonMark 与 GFM 语法，包括表格、任务列表和代码块。
+- 预览图片与纯文本，同时保留所有资料的原件下载入口。
 
 ## 技术栈
 
@@ -23,7 +33,7 @@ CourseFlow/
 │   │   ├── db/           # SQLAlchemy 连接和 Base
 │   │   ├── models/       # User、Course、Material 数据模型
 │   │   ├── schemas/      # API 请求和响应结构
-│   │   ├── services/     # 课程词库、自动识别等业务服务
+│   │   ├── services/     # 课程识别与文档预览等业务服务
 │   │   └── main.py       # FastAPI 应用入口
 │   └── requirements.txt
 ├── frontend/
@@ -37,6 +47,15 @@ CourseFlow/
 ├── Plan.md
 └── README.md
 ```
+
+## 运行要求
+
+- Python 3.11 或更高版本
+- Node.js 20 或更高版本
+- PostgreSQL
+- LibreOffice（仅 PPT/PPTX 网页预览需要）
+
+若不安装 LibreOffice，PDF、Markdown、文本和图片仍可正常预览，PPT/PPTX 仍可上传和下载原件。
 
 ## 环境变量
 
@@ -99,6 +118,8 @@ http://localhost:8000
 - 课程列表：`GET /api/courses`
 - 上传资料：`POST /api/courses/{course_id}/materials`
 - 智能上传资料：`POST /api/courses/auto-materials`
+- 获取资料原件：`GET /api/courses/{course_id}/materials/{material_id}/content`
+- 获取 PDF/PPT 预览：`GET /api/courses/{course_id}/materials/{material_id}/preview`
 
 智能上传会先从文件名中识别课程名，例如：
 
@@ -137,8 +158,14 @@ http://localhost:3000
 
 PDF 和 Markdown 文件可直接在档案阅读器中打开。PPT/PPTX 会在首次预览时调用 LibreOffice
 生成 PDF 缓存，因此运行后端的机器需要安装 LibreOffice，并确保 `LIBREOFFICE_BINARY`
-指向 `soffice` 可执行文件。macOS Homebrew 可使用 `brew install --cask libreoffice`；服务器部署时
-建议将转换任务放在受限容器或独立 worker 中。
+指向 `soffice` 可执行文件。macOS Homebrew 可使用：
+
+```bash
+brew install --cask libreoffice
+```
+
+Linux 服务器可通过系统包管理器安装 LibreOffice。生产环境建议将文档转换放在受限容器或独立
+worker 中，并为转换任务设置资源限制。
 
 如果后端地址不是 `http://localhost:8000`，请在前端运行环境中设置：
 
@@ -162,6 +189,38 @@ uploads/course_1/
 
 数据库 `materials` 表会保存原始文件名、安全化后的存储文件名、MIME 类型、文件大小、存储路径和资料类型。
 
+PPT/PPTX 的预览 PDF 会缓存在对应课程目录的 `.previews/` 子目录。缓存文件不写入数据库；当原件
+更新时间晚于缓存时，后端会重新生成预览。原始课件不会被修改或替换。
+
+## 文件阅读器
+
+| 格式 | 网页内阅读方式 | 说明 |
+| --- | --- | --- |
+| PDF | React-PDF / PDF.js | 支持分页、跳转、缩放与文本层 |
+| PPT、PPTX | LibreOffice 转 PDF | 首次打开时生成，后续复用缓存 |
+| Markdown | React Markdown + remark-gfm | 默认不执行 Markdown 内嵌 HTML |
+| TXT | 内置文本阅读器 | 保留换行并自动换行 |
+| PNG、JPG、WebP、GIF | 浏览器图片预览 | 在阅读弹窗中等比缩放 |
+
+PPT/PPTX 转换会保留静态页面布局，但动画、切换效果、嵌入视频以及缺失字体不保证与 PowerPoint
+完全一致。需要编辑或播放完整动画时，请下载原件并使用桌面 Office 软件。
+
+## 测试与构建
+
+运行后端测试：
+
+```bash
+cd backend
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+执行前端生产构建和 TypeScript 检查：
+
+```bash
+cd frontend
+npm run build
+```
+
 ## 内置课程词库
 
 `backend/app/services/course_catalog.py` 内置了第一版常见课程名称与简称，包括通识课、数学物理基础课、计算机、电气电子、自动化、机械、土木、经管、法学、文学、医学、生物、建筑与设计等方向，例如 `自动控制原理`、`模拟电子技术`、`数字电子技术`、`数据结构`、`操作系统`、`高等数学`、`线性代数`。
@@ -184,6 +243,8 @@ uploads/course_1/
 7. 增加自测题生成、错题归纳和复习计划。
 8. 增加异步任务队列和上传处理进度。
 
-## 第一阶段状态
+## 当前版本状态
 
-当前阶段提供基础可运行骨架：创建课程、查看课程列表、上传课程资料、根据文件名自动识别课程并保存文件元数据；配置 `LLM_API_KEY` 后可启用文件名大模型兜底识别。
+当前版本已经形成可运行的课程资料档案：可以创建和查看课程、上传资料、按文件名自动归档，并在
+网页内阅读 PDF、PPT/PPTX、Markdown、文本和图片。配置 `LLM_API_KEY` 后可启用文件名大模型
+兜底识别。OCR、正文解析、语义检索、用户权限和复习生成仍属于后续阶段。
